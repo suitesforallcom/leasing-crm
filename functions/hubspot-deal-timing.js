@@ -122,13 +122,18 @@ const BUILDING = {
   sp: '1135 Pasadena Ave S, South Pasadena',
 };
 const LOOKING = {
+  mini: 'One-person mini office',
   po: 'Private office (1-3 people)', team: 'Team office (4+ people)', salon: 'Salon suite',
   massage: 'Massage / therapy room', cowork: 'Coworking desk', virtual: 'Virtual office',
   meeting: 'Meeting room (hourly / daily)', other: 'Other',
 };
 const C_ADDRESS = ['which_location_works_best_for_you', 'which_address_would_you_prefer', 'what_address_prefer', 'choose_your_location'];
-const C_LOOKING = ['what_are_you_looking_for_', 'what_type_of_premises_do_you_want_to_rent', 'what_are_you_looking_for', 'what_type_of_suite_are_you_looking_for', 'what_service_are_you_interested_in'];
-const C_PROPS = [...C_ADDRESS, ...C_LOOKING, 'bay_vista_site', 'last_used_aircall_phone_number'];
+// i_am_interested_in — выбор «I am interested in» из формы CF7 на suitesforall.com (/join-now/ и страницы помещений):
+// свойство создано 2026-11-28, HubSpot (сбор «non-HubSpot forms») пишет его сам.
+const C_LOOKING = ['what_are_you_looking_for_', 'what_type_of_premises_do_you_want_to_rent', 'what_are_you_looking_for', 'what_type_of_suite_are_you_looking_for', 'what_service_are_you_interested_in', 'i_am_interested_in'];
+// message — текст заявки с сайта Bay Vista (офисный сайт пишет «Need: Private office.»);
+// *_conversion_event_name — по ним видно форму CF7 suitesforall.com («… : .wpcf7-form, .submitting»).
+const C_PROPS = [...C_ADDRESS, ...C_LOOKING, 'bay_vista_site', 'last_used_aircall_phone_number', 'message', 'recent_conversion_event_name', 'first_conversion_event_name'];
 const AIRCALL_BUILDING = {'8134676923': 'bay', '7276164781': 'bay', '7278770079': 'pp', '8134288159': 'tampa'};
 const FILL_RECENT_DAYS = 3;
 const FILL_FULL_DAYS = 21;
@@ -147,6 +152,8 @@ function _buildingFromText(t) {
 function _lookingFromText(t) {
   t = _n2(t);
   if (!t) return null;
+  if (/one-person|1-person|mini office/.test(t)) return 'mini';
+  if (t === 'office' || t === 'offices') return 'po'; // CF7 suitesforall.com: «Office» = небольшой частный офис
   if (/team office|4-20/.test(t)) return 'team';
   if (/private office|dedicated office/.test(t)) return 'po';
   if (/co-?working|open desk|dedicated desk/.test(t)) return 'cowork';
@@ -164,6 +171,11 @@ function _decideFill(deal, contacts) {
   const site = dp.bay_vista_site || contacts.map(c => c.bay_vista_site).find(Boolean) || null;
   let b = site ? 'bay' : null;
   for (const c of contacts) for (const k of C_ADDRESS) if (!b) b = _buildingFromText(c[k]);
+  // Форма CF7 есть только на suitesforall.com — это здание 6698 68th Ave N, Pinellas Park.
+  for (const c of contacts) {
+    if (b) break;
+    if (c.i_am_interested_in || /wpcf7/i.test(`${c.recent_conversion_event_name || ''} ${c.first_conversion_event_name || ''}`)) b = 'pp';
+  }
   for (const c of contacts) {
     if (b) break;
     const d = String(c.last_used_aircall_phone_number || '').replace(/\D/g, '').slice(-10);
@@ -174,6 +186,13 @@ function _decideFill(deal, contacts) {
 
   let l = site === 'salon' ? 'salon' : null;
   for (const c of contacts) for (const k of C_LOOKING) if (!l) l = _lookingFromText(c[k]);
+  // Офисный сайт Bay Vista: тип офиса только в тексте заявки — «Need: Private office.» («Not sure yet» не ставим).
+  for (const c of contacts) {
+    if (l) break;
+    if (c.bay_vista_site !== 'office' && !/\(office wing\)/.test(c.message || '')) continue;
+    const m = /\bNeed: ([^.\n]+)\./.exec(c.message || '');
+    if (m) l = _lookingFromText(m[1]);
+  }
   for (const c of contacts) {
     if (l) break;
     if (String(c.last_used_aircall_phone_number || '').replace(/\D/g, '').endsWith('7276164781')) l = 'salon';
