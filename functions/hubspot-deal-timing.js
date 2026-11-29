@@ -95,8 +95,10 @@ async function _firstNoteMs(token, dealId, createdMs) {
   if (!ids.length) return null;
   let first = null;
   for (let i = 0; i < ids.length; i += 100) {
-    const r = await _hs(token, 'POST', '/crm/v3/objects/notes/batch/read', {inputs: ids.slice(i, i + 100).map(id => ({id})), properties: ['hs_createdate', 'hs_timestamp']});
+    const r = await _hs(token, 'POST', '/crm/v3/objects/notes/batch/read', {inputs: ids.slice(i, i + 100).map(id => ({id})), properties: ['hs_createdate', 'hs_timestamp', 'hs_note_body']});
     for (const n of (r.results || [])) {
+      // Automatic voicemail notes (aircall-voicemail-hubspot.js) are not the agent's first contact.
+      if (String((n.properties && n.properties.hs_note_body) || '').includes('[Auto] Aircall voicemail')) continue;
       const t = Date.parse(n.createdAt || (n.properties && (n.properties.hs_createdate || n.properties.hs_timestamp)) || '');
       if (!isNaN(t) && t >= createdMs - 60000 && (first === null || t < first)) first = t;
     }

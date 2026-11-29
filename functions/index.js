@@ -12118,6 +12118,11 @@ const _dealTiming = require('./hubspot-deal-timing');
 exports.hubspotDealTiming = _dealTiming.hubspotDealTiming;
 exports.hubspotDealTimingNow = _dealTiming.hubspotDealTimingNow;
 
+// Aircall voicemail → HubSpot note with transcript + MP3, every 5 minutes (approved by Tony 2026-11-29).
+const _vmNotes = require('./aircall-voicemail-hubspot');
+exports.aircallVoicemailToHubspot = _vmNotes.aircallVoicemailToHubspot;
+exports.aircallVoicemailToHubspotNow = _vmNotes.aircallVoicemailToHubspotNow;
+
 // suitesforall.com: $50 office reservation via Stripe Checkout (approved by Tony 2026-11-28).
 exports.reservationCheckout = require('./reservation-checkout').reservationCheckout;
 
