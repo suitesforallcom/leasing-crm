@@ -12118,6 +12118,9 @@ const _dealTiming = require('./hubspot-deal-timing');
 exports.hubspotDealTiming = _dealTiming.hubspotDealTiming;
 exports.hubspotDealTimingNow = _dealTiming.hubspotDealTimingNow;
 
+// suitesforall.com: $50 office reservation via Stripe Checkout (approved by Tony 2026-11-28).
+exports.reservationCheckout = require('./reservation-checkout').reservationCheckout;
+
 // Phase 20 — Marketing ingest (Google Ads Scripts / Meta / TikTok bridges).
 // HTTPS endpoint that external scripts POST spend/campaign data to. Uses
 // shared secret in X-Shared-Secret header for auth. Storage: separate
